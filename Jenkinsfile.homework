@@ -1,0 +1,27 @@
+@Library('shared-lib@master') _
+import org.devops.ProjectTypeScanner
+
+pipeline {
+    agent any
+    options { skipDefaultCheckout() }
+    stages {
+        stage('Checkout') {
+            steps { checkout scm }
+        }
+        stage('Detect project') {
+            steps {
+                script {
+                    def project = new ProjectTypeScanner(this).scan()
+                    echo "Project: ${project.type}, runtime: ${project.runtime}, tool: ${project.tool}"
+                }
+            }
+        }
+    }
+    post {
+        always {
+            script {
+                sendTelegram("${env.JOB_NAME} #${env.BUILD_NUMBER}: ${currentBuild.currentResult}\n${env.BUILD_URL}")
+            }
+        }
+    }
+}
